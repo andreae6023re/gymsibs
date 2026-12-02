@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.8-only-mutual-duel-exercises';
+const CACHE='gymsis-v24.9-edit-delete-exercise-record';
 const ASSETS=[
   './',
   './index.html',

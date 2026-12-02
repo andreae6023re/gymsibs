@@ -637,25 +637,38 @@ async function register(){
 }
 async function editRecord(id){
  const r=data.records.find(x=>x.id===id&&x.user_id===currentUser.id);if(!r)return;
+ const exerciseOptions=data.exercises.filter(x=>x.active!==false).map(x=>`<option value="${x.id}" ${x.id===r.exercise_id?'selected':''}>${esc(x.name)}</option>`).join('');
  document.getElementById('editModal')?.remove();
  const modal=document.createElement('div');modal.className='edit-modal';modal.id='editModal';
- modal.innerHTML=`<div class="edit-card"><h2>EDITAR ENTRENAMIENTO</h2><p style="font-weight:900;margin-top:0">${esc(exerciseName(r.exercise_id))}</p><div class="edit-grid"><label>PESO (KG)<input id="edit-w" type="number" step="0.5" min="0" value="${gymsibsWeight(r.weight)}"></label><label>REPETICIONES<input id="edit-r" type="number" min="1" value="${gymsibsWeight(r.reps)}"></label></div><label>FECHA<input id="edit-date" type="date" max="${todayISO()}" value="${r.date}"></label><div class="edit-actions"><button class="secondary" onclick="document.getElementById('editModal')?.remove()">CANCELAR</button><button onclick="saveEditedRecord('${id}')">GUARDAR CAMBIOS</button></div></div>`;
+ modal.innerHTML=`<div class="edit-card"><h2>EDITAR REGISTRO</h2><label>EJERCICIO<select id="edit-exercise" style="width:100%;margin:6px 0 12px;padding:12px;border:3px solid #171019;font-size:16px;font-weight:900;background:#fff">${exerciseOptions}</select></label><div class="edit-grid"><label>PESO (KG)<input id="edit-w" type="number" step="0.5" min="0" value="${gymsibsWeight(r.weight)}"></label><label>REPETICIONES<input id="edit-r" type="number" min="1" value="${gymsibsWeight(r.reps)}"></label></div><label>FECHA<input id="edit-date" type="date" max="${todayISO()}" value="${r.date}"></label><div class="edit-actions"><button class="secondary" onclick="document.getElementById('editModal')?.remove()">CANCELAR</button><button onclick="saveEditedRecord('${id}')">GUARDAR CAMBIOS</button></div></div>`;
  document.body.appendChild(modal);
 }
 async function saveEditedRecord(id){
- const weight=gymsibsNumber(document.getElementById('edit-w')?.value),reps=gymsibsNumber(document.getElementById('edit-r')?.value),date=document.getElementById('edit-date')?.value;
- if(weight<=0||reps<=0||!date||date>todayISO()){alert('Introduce valores y una fecha válidos.');return}
- const {data:row,error}=await sb.from('workouts').update({weight,reps,date}).eq('id',id).eq('user_id',currentUser.id).select('id,user_id,exercise_id,date,weight,reps,created_at').single();
+ const exercise_id=document.getElementById('edit-exercise')?.value,weight=gymsibsNumber(document.getElementById('edit-w')?.value),reps=gymsibsWeight(document.getElementById('edit-r')?.value),date=document.getElementById('edit-date')?.value;
+ if(!exercise_id||weight<=0||reps<=0||!date||date>todayISO()){alert('Introduce un ejercicio, valores y una fecha válidos.');return}
+ const r=data.records.find(x=>x.id===id&&x.user_id===currentUser.id);if(!r)return;
+ const {data:row,error}=await sb.from('workouts').update({exercise_id,weight,reps,date}).eq('id',id).eq('user_id',currentUser.id).select('id,user_id,exercise_id,date,weight,reps,created_at,routine_session_set_id').single();
  if(error){alert('No se ha podido guardar.');console.error(error);return}
+ // Si el registro viene de una rutina, corregimos también la serie original para
+ // que el siguiente guardado/sincronizado no vuelva a crear el ejercicio equivocado.
+ if(row.routine_session_set_id){
+  const selectedExercise=data.exercises.find(x=>x.id===exercise_id);
+  const {error:setError}=await sb.from('workout_session_sets').update({exercise_id,exercise_name:selectedExercise?.name||exerciseName(exercise_id)}).eq('id',row.routine_session_set_id);
+  if(setError){console.error('No se pudo corregir la serie de rutina:',setError);alert('El registro se ha corregido, pero la serie original de la rutina no. Si vuelves a guardar esa rutina, podría reaparecer el ejercicio anterior. '+setError.message);}
+ }
  const i=data.records.findIndex(x=>x.id===id);if(i>=0)data.records[i]=row;
- document.getElementById('editModal')?.remove();document.getElementById('dayModal')?.remove();showCalendarDay(row.date);showToast('CAMBIOS GUARDADOS ✓');
+ document.getElementById('editModal')?.remove();document.getElementById('dayModal')?.remove();render();showToast('REGISTRO CORREGIDO ✓');
 }
 async function deleteRecord(id){
  const r=data.records.find(x=>x.id===id&&x.user_id===currentUser.id);if(!r)return;
- if(!confirm(`¿Borrar el entrenamiento de ${exerciseName(r.exercise_id)} del ${r.date}?\n\nEsta acción no se puede deshacer.`))return;
+ if(!confirm(`¿Eliminar definitivamente el registro de ${exerciseName(r.exercise_id)} del ${r.date}?\n\nSe borrará también la serie de la rutina que lo generó, si corresponde. No se puede deshacer.`))return;
  const {error}=await sb.from('workouts').delete().eq('id',id).eq('user_id',currentUser.id);
- if(error){alert('No se ha podido borrar.');console.error(error);return}
- data.records=data.records.filter(x=>x.id!==id);const refreshDay=document.getElementById('dayModal')?r.date:null;render();if(refreshDay)showCalendarDay(refreshDay);showToast('ENTRENAMIENTO BORRADO ✓');
+ if(error){alert('No se ha podido borrar el registro.');console.error(error);return}
+ if(r.routine_session_set_id){
+  const {error:setError}=await sb.from('workout_session_sets').delete().eq('id',r.routine_session_set_id);
+  if(setError){console.error('No se pudo eliminar la serie original:',setError);alert('El registro se ha borrado, pero no la serie original de la rutina. Puede volver a aparecer al sincronizar. '+setError.message);}
+ }
+ data.records=data.records.filter(x=>x.id!==id);const refreshDay=document.getElementById('dayModal')?r.date:null;render();if(refreshDay)showCalendarDay(refreshDay);showToast('REGISTRO ELIMINADO ✓');
 }
 async function saveSteps(){
  const steps=Math.max(0,Math.floor(Number(document.getElementById('stepsToday')?.value)||0)),date=document.getElementById('stepDate')?.value||todayISO();if(!date||date>todayISO()){alert('Selecciona una fecha válida, hoy o anterior.');return}stepsDateSelected=date;
