@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.9-edit-delete-exercise-record';
+const CACHE='gymsis-v24.10-full-editable-history';
 const ASSETS=[
   './',
   './index.html',
