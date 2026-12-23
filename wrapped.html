@@ -32,7 +32,7 @@ const SUPABASE_URL="https://kwetelhuurqiwblvcaps.supabase.co";
 const KEY="sb_publishable__3FbpaiBJIAinYPspsIA3w_zaxLZ402";
 let sb=window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,KEY) : null;
 async function ensureSupabase(){
- if(window.supabase?.createClient){if(!sb)sb=window.supabase.createClient(URL,KEY);return sb;}
+ if(window.supabase?.createClient){if(!sb)sb=window.supabase.createClient(SUPABASE_URL,KEY);return sb;}
  const sources=[
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
   'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
@@ -47,7 +47,7 @@ async function ensureSupabase(){
     script.onerror=()=>reject(new Error('No se pudo descargar '+src));
     document.head.appendChild(script);
    });
-   if(window.supabase?.createClient){sb=window.supabase.createClient(URL,KEY);return sb;}
+   if(window.supabase?.createClient){sb=window.supabase.createClient(SUPABASE_URL,KEY);return sb;}
   }catch(e){lastError=e;console.warn('Supabase CDN fallback',e);}
  }
  throw new Error('No se pudo cargar la librería de Supabase desde los servidores disponibles. '+(lastError?.message||''));
