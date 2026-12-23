@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.11-network-first';
+const CACHE='gymsis-v24.12-wrapped-menu';
 const ASSETS=[
   './',
   './index.html',
