@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.12-wrapped-menu';
+const CACHE='gymsis-v24.13-wrapped-login';
 const ASSETS=[
   './',
   './index.html',
@@ -41,11 +41,11 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response && response.ok) {
             const copy=response.clone();
-            caches.open(CACHE).then(cache => cache.put('./index.html',copy));
+            caches.open(CACHE).then(cache => cache.put(request,copy));
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(request).then(cached => cached || caches.match('./index.html')))
     );
     return;
   }
