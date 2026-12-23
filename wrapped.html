@@ -10,7 +10,7 @@
 </style></head>
 <body><main>
 <div class="top"><div class="brand">GYMSIS / RECAP</div><div class="year">TEMPORADA 2026</div></div>
-<section id="auth" class="auth hidden"><h2>Tu GymSis Wrapped</h2><p>Inicia sesión con tu cuenta de GymSis para consultar el resumen.</p><label>PERFIL</label><select id="who"><option value="ara">Ara</option><option value="andrea">Andrea</option></select><label>CONTRASEÑA</label><input id="pass" type="password" autocomplete="current-password"><button class="btn" id="login">Entrar</button><div id="authmsg" class="sub"></div></section>
+<section id="auth" class="auth"><h2>Tu GymSis Wrapped</h2><p>Inicia sesión con tu cuenta de GymSis para consultar el resumen.</p><label>PERFIL</label><select id="who"><option value="ara">Ara</option><option value="andrea">Andrea</option></select><label>CONTRASEÑA</label><input id="pass" type="password" autocomplete="current-password"><button class="btn" id="login">Entrar</button><div id="authmsg" class="sub"></div></section>
 <section id="content" class="hidden">
 <h1>Vuestro año,<br>en movimiento.</h1><p class="intro">Un resumen de todo lo que habéis entrenado en 2026. Cada repetición cuenta.</p>
 <div class="actions"><button class="btn" id="reload">Actualizar resumen</button><button class="btn secondary" id="logout">Cerrar sesión</button></div>
@@ -30,18 +30,20 @@
 <script>
 const URL="https://kwetelhuurqiwblvcaps.supabase.co";
 const KEY="sb_publishable__3FbpaiBJIAinYPspsIA3w_zaxLZ402";
-const sb=window.supabase.createClient(URL,KEY);
+const sb=window.supabase?.createClient ? window.supabase.createClient(URL,KEY) : null;
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(Number(n)||0).toLocaleString('es-ES');
 const kg=n=>fmt(n)+' kg';
 const emails={ara:'ara.estebaranz@gmail.com',andrea:'andrea.cosascasa@gmail.com'};
 function showAuth(msg=''){ $('auth').classList.remove('hidden');$('content').classList.add('hidden');$('authmsg').textContent=msg;}
 function showContent(){ $('auth').classList.add('hidden');$('content').classList.remove('hidden');}
-$('login').onclick=async()=>{const who=$('who').value;const {error}=await sb.auth.signInWithPassword({email:emails[who],password:$('pass').value});if(error){showAuth('No se ha podido iniciar sesión. Comprueba la contraseña.');return;}await load();}
-$('reload').onclick=load;
-$('logout').onclick=async()=>{await sb.auth.signOut();showAuth();};
+if(!sb){$('authmsg').textContent='No se ha podido cargar el servicio de conexión. Comprueba tu conexión e inténtalo de nuevo.';}
+$('login').onclick=async()=>{if(!sb){showAuth('No se ha podido cargar el servicio de conexión. Comprueba tu conexión e inténtalo de nuevo.');return;}const who=$('who').value;const {error}=await sb.auth.signInWithPassword({email:emails[who],password:$('pass').value});if(error){showAuth('No se ha podido iniciar sesión. Comprueba la contraseña.');return;}await load();}
+$('reload').onclick=()=>{if(sb)load();else showAuth('No se ha podido cargar el servicio de conexión.');};
+$('logout').onclick=async()=>{if(sb)await sb.auth.signOut();showAuth();};
 async function allRows(table,cols){let from=0,out=[];while(true){const {data,error}=await sb.from(table).select(cols).range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break;from+=1000;}return out;}
 async function load(){
+if(!sb){showAuth('No se ha podido cargar el servicio de conexión. Comprueba tu conexión e inténtalo de nuevo.');return;}
 showContent();$('status').classList.remove('hidden');$('status').textContent='Cargando vuestros registros…';$('results').classList.add('hidden');
 try{
 const [profiles,exercises,workouts,sessions]=await Promise.all([
@@ -80,5 +82,5 @@ $('status').textContent='Resumen calculado con '+fmt(records.length)+' registros
 }catch(e){console.error(e);$('status').textContent='No se han podido cargar los datos: '+(e.message||'error desconocido')+'. No se ha modificado ningún dato.';}
 }
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-(async()=>{const {data}=await sb.auth.getSession();if(data.session)await load();else showAuth();})();
+(async()=>{try{if(!sb){showAuth('No se ha podido cargar Supabase. Comprueba tu conexión o inténtalo más tarde.');return;}const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session)await load();else showAuth();}catch(e){console.error('GymSis Wrapped init',e);showAuth('No se ha podido iniciar GymSis Wrapped: '+(e.message||'error desconocido'));}})();
 </script></body></html>
