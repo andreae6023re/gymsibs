@@ -10,7 +10,7 @@
 </style></head>
 <body><main>
 <div class="top"><div class="brand">GYMSIS / RECAP</div><div class="year">TEMPORADA 2026</div></div>
-<section id="auth" class="auth"><h2>Tu GymSis Wrapped</h2><p>Inicia sesión con tu cuenta de GymSis para consultar el resumen.</p><label>PERFIL</label><select id="who"><option value="ara">Ara</option><option value="andrea">Andrea</option></select><label>CONTRASEÑA</label><input id="pass" type="password" autocomplete="current-password"><button class="btn" id="login">Entrar</button><div id="authmsg" class="sub"></div></section>
+<section id="auth" class="auth"><h2>Tu GymSis Wrapped</h2><p>Inicia sesión con tu cuenta de GymSis para consultar el resumen.</p><label>PERFIL</label><select id="who"><option value="ara">Ara</option><option value="andrea">Andrea</option></select><label>CONTRASEÑA</label><input id="pass" type="password" autocomplete="current-password"><button class="btn" id="login" type="button">Entrar</button><div id="authmsg" class="sub"></div></section>
 <section id="content" class="hidden">
 <h1>Vuestro año,<br>en movimiento.</h1><p class="intro">Un resumen de todo lo que habéis entrenado en 2026. Cada repetición cuenta.</p>
 <div class="actions"><button class="btn" id="reload">Actualizar resumen</button><button class="btn secondary" id="logout">Cerrar sesión</button></div>
@@ -38,7 +38,8 @@ const emails={ara:'ara.estebaranz@gmail.com',andrea:'andrea.cosascasa@gmail.com'
 function showAuth(msg=''){ $('auth').classList.remove('hidden');$('content').classList.add('hidden');$('authmsg').textContent=msg;}
 function showContent(){ $('auth').classList.add('hidden');$('content').classList.remove('hidden');}
 if(!sb){$('authmsg').textContent='No se ha podido cargar el servicio de conexión. Comprueba tu conexión e inténtalo de nuevo.';}
-$('login').onclick=async()=>{if(!sb){showAuth('No se ha podido cargar el servicio de conexión. Comprueba tu conexión e inténtalo de nuevo.');return;}const who=$('who').value;const {error}=await sb.auth.signInWithPassword({email:emails[who],password:$('pass').value});if(error){showAuth('No se ha podido iniciar sesión. Comprueba la contraseña.');return;}await load();}
+$('login').addEventListener('click',async(event)=>{event.preventDefault();const button=$('login');const who=$('who').value;const password=$('pass').value;if(!password){$('authmsg').textContent='Introduce tu contraseña.';$('pass').focus();return;}if(!sb){$('authmsg').textContent='No se ha cargado el servicio de acceso. Recarga la página e inténtalo de nuevo.';return;}button.disabled=true;button.textContent='Conectando…';$('authmsg').textContent='Comprobando tus datos…';try{const {data,error}=await sb.auth.signInWithPassword({email:emails[who],password});if(error)throw error;if(!data?.session)throw new Error('No se ha recibido una sesión válida.');await load();}catch(error){console.error('GymSis Wrapped login',error);$('authmsg').textContent=error.message==='Invalid login credentials'?'La contraseña no es correcta. Comprueba que has elegido el perfil adecuado.':'No se ha podido iniciar sesión: '+(error.message||'comprueba tu conexión e inténtalo de nuevo.');}finally{button.disabled=false;button.textContent='Entrar';}});
+$('pass').addEventListener('keydown',event=>{if(event.key==='Enter')$('login').click();});
 $('reload').onclick=()=>{if(sb)load();else showAuth('No se ha podido cargar el servicio de conexión.');};
 $('logout').onclick=async()=>{if(sb)await sb.auth.signOut();showAuth();};
 async function allRows(table,cols){let from=0,out=[];while(true){const {data,error}=await sb.from(table).select(cols).range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break;from+=1000;}return out;}
