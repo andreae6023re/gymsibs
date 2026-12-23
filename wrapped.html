@@ -13,7 +13,7 @@
 <section id="auth" class="auth"><h2>Tu GymSis Wrapped</h2><p>Inicia sesión con tu cuenta de GymSis para consultar el resumen.</p><label>PERFIL</label><select id="who"><option value="ara">Ara</option><option value="andrea">Andrea</option></select><label>CONTRASEÑA</label><input id="pass" type="password" autocomplete="current-password"><button class="btn" id="login" type="button" onclick="window.wrappedLogin()">Entrar</button><div id="authmsg" class="sub"></div></section>
 <section id="content" class="hidden">
 <h1>Vuestro año,<br>en movimiento.</h1><p class="intro">Un resumen de todo lo que habéis entrenado en 2026. Cada repetición cuenta.</p>
-<div class="actions"><button class="btn" id="reload">Actualizar resumen</button><button class="btn secondary" id="logout">Cerrar sesión</button></div>
+<div class="actions"><button class="btn" id="reload">Actualizar resumen</button> </div>
 <div id="status" class="status">Cargando datos de GymSis…</div>
 <div id="results" class="grid hidden">
 <div class="card"><div class="eyebrow">Peso total levantado</div><div class="big" id="volume">—</div><div class="sub">Suma de kilos × repeticiones registradas</div></div>
@@ -47,29 +47,10 @@ async function ensureSupabase(){
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(Number(n)||0).toLocaleString('es-ES');
 const kg=n=>fmt(n)+' kg';
-const emails={ara:'ara.estebaranz@gmail.com',andrea:'andrea.cosascasa@gmail.com'};
-function showAuth(msg=''){ $('auth').classList.remove('hidden');$('content').classList.add('hidden');$('authmsg').textContent=msg;}
+const emails={};
+function showAuth(msg=''){showContent();$('status').classList.remove('hidden');$('status').textContent=msg;}
 function showContent(){ $('auth').classList.add('hidden');$('content').classList.remove('hidden');}
-if(!sb){$('authmsg').textContent='No se ha podido cargar el servicio de conexión. Comprueba tu conexión e inténtalo de nuevo.';}
-window.wrappedLogin=async function(){
- const button=$('login'),who=$('who').value,password=$('pass').value;
- if(!password){$('authmsg').textContent='Introduce tu contraseña.';$('pass').focus();return;}
- button.disabled=true;button.textContent='Conectando…';$('authmsg').textContent='Conectando con GymSis…';
- try{
-  const client=await ensureSupabase();
-  const {data,error}=await client.auth.signInWithPassword({email:emails[who],password});
-  if(error)throw error;
-  if(!data?.session)throw new Error('No se ha recibido una sesión válida.');
-  await load();
- }catch(error){
-  console.error('GymSis Wrapped login',error);
-  $('authmsg').textContent=error.message==='Invalid login credentials'?'La contraseña no es correcta. Comprueba el perfil seleccionado.':'No se ha podido iniciar sesión: '+(error.message||'comprueba tu conexión.');
- }finally{button.disabled=false;button.textContent='Entrar';}
-};
-$('login').onclick=window.wrappedLogin;
-$('pass').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();window.wrappedLogin();}};
-$('reload').onclick=()=>{ensureSupabase().then(load).catch(e=>showAuth(e.message));};
-$('logout').onclick=async()=>{if(sb)await sb.auth.signOut();showAuth();};
+$('reload').onclick=()=>load();
 async function allRows(table,cols){let from=0,out=[];while(true){const {data,error}=await sb.from(table).select(cols).range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break;from+=1000;}return out;}
 async function load(){
 if(!sb){showAuth('No se ha podido cargar el servicio de conexión. Comprueba tu conexión e inténtalo de nuevo.');return;}
@@ -111,5 +92,5 @@ $('status').textContent='Resumen calculado con '+fmt(records.length)+' registros
 }catch(e){console.error(e);$('status').textContent='No se han podido cargar los datos: '+(e.message||'error desconocido')+'. No se ha modificado ningún dato.';}
 }
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-(async()=>{try{const client=await ensureSupabase();const {data,error}=await client.auth.getSession();if(error)throw error;if(data.session)await load();else showAuth();}catch(e){console.error('GymSis Wrapped init',e);showAuth('No se ha podido conectar: '+(e.message||'comprueba tu conexión e inténtalo de nuevo.'));}})();
+(async()=>{try{if(!sb)throw new Error('No se ha podido cargar el servicio de datos.');await load();}catch(e){console.error('GymSis Wrapped init',e);showContent();$('status').classList.remove('hidden');$('status').textContent='No se ha podido cargar el resumen: '+(e.message||'error desconocido');}})();
 </script></body></html>
