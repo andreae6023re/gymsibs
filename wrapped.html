@@ -92,5 +92,5 @@ $('status').textContent='Resumen calculado con '+fmt(records.length)+' registros
 }catch(e){console.error(e);$('status').textContent='No se han podido cargar los datos: '+(e.message||'error desconocido')+'. No se ha modificado ningún dato.';}
 }
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-(async()=>{try{if(!sb)throw new Error('No se ha podido cargar el servicio de datos.');await load();}catch(e){console.error('GymSis Wrapped init',e);showContent();$('status').classList.remove('hidden');$('status').textContent='No se ha podido cargar el resumen: '+(e.message||'error desconocido');}})();
+(async()=>{try{await ensureSupabase();const {data,error}=await sb.auth.getSession();if(error)throw error;if(!data.session)throw new Error('No se ha encontrado una sesión activa de GymSis. Abre primero la app e inicia sesión.');await load();}catch(e){console.error('GymSis Wrapped init',e);showContent();$('status').classList.remove('hidden');$('status').textContent='No se ha podido cargar el resumen: '+(e.message||'error desconocido');}})();
 </script></body></html>
