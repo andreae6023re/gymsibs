@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f0e9"><title>GymSis Wrapped 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#30343b;--muted:#777b80;--paper:#f3f0e9;--card:#fffdfa;--line:#e6e1d8;--lilac:#a9a2c9;--mint:#9ebdb8;--peach:#d8aa98}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:980px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:850;letter-spacing:.13em;font-size:12px}.year{font-size:12px;color:var(--muted)}h1{font-size:clamp(38px,8vw,76px);line-height:.95;letter-spacing:-.06em;margin:42px 0 12px}.intro{color:var(--muted);font-size:16px;line-height:1.5;max-width:600px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}.btn{border:0;border-radius:12px;padding:12px 17px;background:var(--ink);color:white;font-weight:700;cursor:pointer}.btn.secondary{background:#e5e0d7;color:var(--ink)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:24px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;min-width:0}.card.wide{grid-column:1/-1}.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800}.big{font-size:clamp(32px,6vw,54px);font-weight:850;letter-spacing:-.06em;margin:12px 0 4px;overflow-wrap:anywhere}.sub{color:var(--muted);font-size:13px}.barrow{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:10px;align-items:center;margin:14px 0;font-size:13px}.track{height:9px;background:#eeeae3;border-radius:20px;overflow:hidden}.fill{height:100%;background:var(--lilac);border-radius:20px}.person{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.person>div{background:#f5f2ec;border-radius:14px;padding:15px}.person strong{display:block;font-size:25px;margin-top:6px}.hidden{display:none!important}.status{margin-top:16px;padding:14px;border-radius:12px;background:#fffdfa;color:var(--muted);white-space:pre-wrap}.auth{max-width:400px;margin:50px auto;background:var(--card);padding:24px;border-radius:18px;border:1px solid var(--line)}input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:7px 0 14px;background:white;color:var(--ink)}label{font-size:12px;font-weight:700}.foot{margin-top:28px;color:var(--muted);font-size:12px;line-height:1.5}@media(max-width:620px){.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}.person{grid-template-columns:1fr}.barrow{grid-template-columns:90px 1fr auto}}
+</style></head>
+<body><main>
+<div class="top"><div class="brand">GYMSIS / RECAP</div><div class="year">TEMPORADA 2026</div></div>
+<section id="auth" class="auth hidden"><h2>Tu GymSis Wrapped</h2><p>Inicia sesión con tu cuenta de GymSis para consultar el resumen.</p><label>PERFIL</label><select id="who"><option value="ara">Ara</option><option value="andrea">Andrea</option></select><label>CONTRASEÑA</label><input id="pass" type="password" autocomplete="current-password"><button class="btn" id="login">Entrar</button><div id="authmsg" class="sub"></div></section>
+<section id="content" class="hidden">
+<h1>Vuestro año,<br>en movimiento.</h1><p class="intro">Un resumen de todo lo que habéis entrenado en 2026. Cada repetición cuenta.</p>
+<div class="actions"><button class="btn" id="reload">Actualizar resumen</button><button class="btn secondary" id="logout">Cerrar sesión</button></div>
+<div id="status" class="status">Cargando datos de GymSis…</div>
+<div id="results" class="grid hidden">
+<div class="card"><div class="eyebrow">Peso total levantado</div><div class="big" id="volume">—</div><div class="sub">Suma de kilos × repeticiones registradas</div></div>
+<div class="card"><div class="eyebrow">Entrenamientos</div><div class="big" id="sessions">—</div><div class="sub" id="sessionNote">Sesiones registradas en 2026</div></div>
+<div class="card"><div class="eyebrow">Series registradas</div><div class="big" id="sets">—</div><div class="sub">Registros de ejercicios de fuerza</div></div>
+<div class="card"><div class="eyebrow">Repeticiones</div><div class="big" id="reps">—</div><div class="sub">Repeticiones acumuladas</div></div>
+<div class="card wide"><div class="eyebrow">Vuestro resumen</div><div class="person"><div><span class="sub">ARA</span><strong id="araVolume">—</strong><span class="sub" id="araSessions"></span></div><div><span class="sub">ANDREA</span><strong id="andreaVolume">—</strong><span class="sub" id="andreaSessions"></span></div></div></div>
+<div class="card wide"><div class="eyebrow">Los ejercicios protagonistas</div><div id="topExercises"></div></div>
+<div class="card wide"><div class="eyebrow">Vuestro ritmo mes a mes</div><div id="months"></div></div>
+<div class="card wide"><div class="eyebrow">Pequeños grandes hitos</div><div id="highlights"></div></div>
+</div><p class="foot">Cálculos basados en los registros disponibles en GymSis entre el 1 de enero y el 31 de diciembre de 2026. El volumen se calcula como peso × repeticiones; no incluye ejercicios sin peso registrado. Los datos no se modifican.</p>
+</section>
+</main>
+<script>
+const URL="https://kwetelhuurqiwblvcaps.supabase.co";
+const KEY="sb_publishable__3FbpaiBJIAinYPspsIA3w_zaxLZ402";
+const sb=window.supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(Number(n)||0).toLocaleString('es-ES');
+const kg=n=>fmt(n)+' kg';
+const emails={ara:'ara.estebaranz@gmail.com',andrea:'andrea.cosascasa@gmail.com'};
+function showAuth(msg=''){ $('auth').classList.remove('hidden');$('content').classList.add('hidden');$('authmsg').textContent=msg;}
+function showContent(){ $('auth').classList.add('hidden');$('content').classList.remove('hidden');}
+$('login').onclick=async()=>{const who=$('who').value;const {error}=await sb.auth.signInWithPassword({email:emails[who],password:$('pass').value});if(error){showAuth('No se ha podido iniciar sesión. Comprueba la contraseña.');return;}await load();}
+$('reload').onclick=load;
+$('logout').onclick=async()=>{await sb.auth.signOut();showAuth();};
+async function allRows(table,cols){let from=0,out=[];while(true){const {data,error}=await sb.from(table).select(cols).range(from,from+999);if(error)throw error;out.push(...(data||[]));if(!data||data.length<1000)break;from+=1000;}return out;}
+async function load(){
+showContent();$('status').classList.remove('hidden');$('status').textContent='Cargando vuestros registros…';$('results').classList.add('hidden');
+try{
+const [profiles,exercises,workouts,sessions]=await Promise.all([
+allRows('profiles','id,name'),allRows('exercises','id,name,group_name'),allRows('workouts','id,user_id,exercise_id,date,weight,reps,routine_session_set_id'),allRows('workout_sessions','id,user_id,session_date,status')
+]);
+const start='2026-01-01',end='2027-01-01';
+const records=workouts.filter(r=>r.date>=start&&r.date<end&&r.user_id);
+const sessionRows=sessions.filter(s=>s.session_date>=start&&s.session_date<end&&s.status!=='cancelled');
+const ids={ara:profiles.find(p=>(p.name||'').toLowerCase()==='ara')?.id,andrea:profiles.find(p=>(p.name||'').toLowerCase()==='andrea')?.id};
+const exMap=new Map(exercises.map(e=>[e.id,e]));
+const stats={ara:{volume:0,sets:0,reps:0,dates:new Set()},andrea:{volume:0,sets:0,reps:0,dates:new Set()}};
+const byExercise=new Map(),byMonth=Array(12).fill(0),allDates=new Set();
+for(const r of records){
+const person=Object.keys(ids).find(k=>ids[k]===r.user_id);if(!person)continue;
+const weight=Math.max(0,Number(r.weight)||0),reps=Math.max(0,Number(r.reps)||0),volume=weight*reps;
+const st=stats[person];st.volume+=volume;st.sets++;st.reps+=reps;st.dates.add(r.date);allDates.add(r.date);
+const month=Number(String(r.date).slice(5,7))-1;if(month>=0&&month<12)byMonth[month]++;
+const name=exMap.get(r.exercise_id)?.name||'Ejercicio sin nombre';
+const item=byExercise.get(name)||{name,sets:0,reps:0,volume:0};item.sets++;item.reps+=reps;item.volume+=volume;byExercise.set(name,item);
+}
+const uniqueSessions={ara:new Set(),andrea:new Set()};
+for(const s of sessionRows){const person=Object.keys(ids).find(k=>ids[k]===s.user_id);if(person)uniqueSessions[person].add(s.id);}
+for(const p of ['ara','andrea'])if(!uniqueSessions[p].size)stats[p].dates.forEach(d=>uniqueSessions[p].add(d));
+const totalVol=stats.ara.volume+stats.andrea.volume,totalSets=stats.ara.sets+stats.andrea.sets,totalReps=stats.ara.reps+stats.andrea.reps,totalSessions=uniqueSessions.ara.size+uniqueSessions.andrea.size;
+$('volume').textContent=kg(totalVol);$('sessions').textContent=fmt(totalSessions);$('sets').textContent=fmt(totalSets);$('reps').textContent=fmt(totalReps);
+$('araVolume').textContent=kg(stats.ara.volume);$('araSessions').textContent=fmt(uniqueSessions.ara.size)+' entrenamientos · '+fmt(stats.ara.sets)+' series';
+$('andreaVolume').textContent=kg(stats.andrea.volume);$('andreaSessions').textContent=fmt(uniqueSessions.andrea.size)+' entrenamientos · '+fmt(stats.andrea.sets)+' series';
+const top=[...byExercise.values()].sort((a,b)=>b.sets-a.sets).slice(0,8),max=Math.max(1,...top.map(x=>x.sets));
+$('topExercises').innerHTML=top.length?top.map(x=>'<div class="barrow"><span>'+escapeHtml(x.name)+'</span><div class="track"><div class="fill" style="width:'+(x.sets/max*100)+'%"></div></div><b>'+fmt(x.sets)+'</b></div>').join(''):'<p class="sub">Todavía no hay ejercicios registrados en este periodo.</p>';
+const labels=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],maxM=Math.max(1,...byMonth);
+$('months').innerHTML=labels.map((m,i)=>'<div class="barrow"><span>'+m+'</span><div class="track"><div class="fill" style="width:'+(byMonth[i]/maxM*100)+'%"></div></div><b>'+fmt(byMonth[i])+'</b></div>').join('');
+const best=[...byExercise.values()].sort((a,b)=>b.volume-a.volume)[0],most=[...byExercise.values()].sort((a,b)=>b.sets-a.sets)[0],bestDay=[...stats.ara.dates,...stats.andrea.dates].reduce((acc,d)=>{acc[d]=(acc[d]||0)+1;return acc;},{});
+const days=Object.entries(bestDay).sort((a,b)=>b[1]-a[1]);const longest=days[0];
+$('highlights').innerHTML='<p><b>Ejercicio con más series:</b> '+(most?escapeHtml(most.name)+' ('+fmt(most.sets)+' series)':'Sin datos')+'</p><p><b>Mayor volumen acumulado:</b> '+(best?escapeHtml(best.name)+' ('+kg(best.volume)+')':'Sin datos')+'</p><p><b>Día con más actividad registrada:</b> '+(longest?escapeHtml(longest[0])+' ('+fmt(longest[1])+' registros)':'Sin datos')+'</p><p><b>Días distintos con entrenamiento:</b> '+fmt(allDates.size)+'</p>';
+$('status').textContent='Resumen calculado con '+fmt(records.length)+' registros de fuerza.';$('results').classList.remove('hidden');
+}catch(e){console.error(e);$('status').textContent='No se han podido cargar los datos: '+(e.message||'error desconocido')+'. No se ha modificado ningún dato.';}
+}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+(async()=>{const {data}=await sb.auth.getSession();if(data.session)await load();else showAuth();})();
+</script></body></html>
