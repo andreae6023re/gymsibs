@@ -127,6 +127,9 @@ main{position:relative;z-index:2;padding:14px}.speech{background:#fff;border:3px
 .v21-session-status{font-size:10px;font-weight:900;padding:5px 7px;background:var(--y);border:2px solid var(--ink);white-space:nowrap}
 .v21-session-actions button:disabled{opacity:.65;cursor:wait}
 
+
+/* GymSis Wrapped launch popup */
+.wrapped-pop-card{border:4px solid var(--ink)!important;box-shadow:7px 7px var(--ink);background:var(--paper)!important;border-radius:0!important;padding:22px!important;text-align:center}.wrapped-pop-kicker{font:16px Bangers;color:var(--v);letter-spacing:2px}.wrapped-pop-title{font:clamp(34px,9vw,54px) 'Luckiest Guy',Bangers;color:var(--p);-webkit-text-stroke:1px var(--ink);text-shadow:3px 3px var(--y);line-height:1.05;margin:12px 0}.wrapped-pop-card p{font:17px 'Permanent Marker',cursive}.wrapped-pop-card button{width:100%;margin-top:10px;padding:13px;border:3px solid var(--ink);box-shadow:3px 3px var(--ink);background:#fff;font:21px Bangers;text-align:center}.wrapped-pop-card .wrapped-pop-open{background:var(--y)}
 </style>
 
 <script>
@@ -411,7 +414,7 @@ async function login(){
  const {data:authData,error}=await sb.auth.signInWithPassword({email,password});if(error){authScreen('No se ha podido entrar. Comprueba la contraseña.');return}await handleSession(authData.session)
 }
 async function logout(){await sb.auth.signOut();session=null;currentUser=null;currentProfile=null;data={profiles:[],exercises:[],records:[],steps:[],swimming:[],pilates:[]};selectedLogin='ara';authScreen()}
-async function handleSession(s){session=s;currentUser=s?.user||null;if(!currentUser){loading=false;authScreen();return}if(currentUser.id==='bd71c9fe-a4ae-4ae9-8ab9-5c9e1eb33650'){await sb.auth.signOut();session=null;currentUser=null;loading=false;authScreen('El perfil de Sergio ya no está disponible en GymSis.');return}loading=true;render();try{await loadData();await v21Load();}catch(err){console.error(err);loading=false;authScreen(`No se han podido cargar los datos. ${err?.message||'Recarga la app.'}`);return}loading=false;render();maybeShowMondayDuel()}
+async function handleSession(s){session=s;currentUser=s?.user||null;if(!currentUser){loading=false;authScreen();return}if(currentUser.id==='bd71c9fe-a4ae-4ae9-8ab9-5c9e1eb33650'){await sb.auth.signOut();session=null;currentUser=null;loading=false;authScreen('El perfil de Sergio ya no está disponible en GymSis.');return}loading=true;render();try{await loadData();await v21Load();}catch(err){console.error(err);loading=false;authScreen(`No se han podido cargar los datos. ${err?.message||'Recarga la app.'}`);return}loading=false;render();maybeShowWrappedPopup();maybeShowMondayDuel()}
 async function loadData(){
   if(!window.supabase || !sb) throw new Error('La librería de Supabase no se ha podido cargar.');
 
@@ -714,6 +717,13 @@ function showToast(text){
 async function saveSwimming(){const lengths=Math.max(0,Math.floor(Number(document.getElementById('swimToday')?.value)||0)),date=todayISO();if(lengths<=0){alert('Introduce un número de largos.');return}const {data:row,error}=await sb.from('swimming').upsert({user_id:currentUser.id,date,lengths},{onConflict:'user_id,date'}).select('id,user_id,date,lengths,created_at').single();if(error){alert('No se ha podido guardar la natación. Comprueba la tabla swimming de Supabase.');console.error(error);return}data.swimming=data.swimming.filter(x=>!(x.user_id===currentUser.id&&x.date===date));data.swimming.unshift(row);render();showToast('NATACIÓN GUARDADA ✓')}
 async function deleteSwimming(id){if(!confirm('¿Borrar este registro de natación?'))return;const {error}=await sb.from('swimming').delete().eq('id',id).eq('user_id',currentUser.id);if(error){alert('No se ha podido borrar.');console.error(error);return}data.swimming=data.swimming.filter(x=>x.id!==id);render();showToast('NATACIÓN BORRADA ✓')}
 
+function maybeShowWrappedPopup(){
+ const key='gymsis_wrapped_seen_'+currentUser?.id+'_'+todayISO();
+ try{if(localStorage.getItem(key)==='1')return;}catch(e){}
+ const old=document.getElementById('wrappedPopup');if(old)old.remove();
+ document.body.insertAdjacentHTML('beforeend',`<div class="overlay" id="wrappedPopup" onclick="if(event.target===this)this.remove()"><div class="more wrapped-pop-card" onclick="event.stopPropagation()"><div class="wrapped-pop-kicker">GYMSIS · TEMPORADA 2026</div><div class="wrapped-pop-title">¡TU AÑO EN MOVIMIENTO!</div><p>Tu esfuerzo, tus marcas y todos tus entrenamientos reunidos en tu Wrapped.</p><button class="wrapped-pop-open" onclick="try{localStorage.setItem('${key}','1')}catch(e){};window.location.href='wrapped.html'">VER MI WRAPPED</button><button onclick="try{localStorage.setItem('${key}','1')}catch(e){};document.getElementById('wrappedPopup')?.remove()">Ahora no</button></div></div>`);
+ try{localStorage.setItem(key,'1')}catch(e){}
+}
 function menuGo(s){document.getElementById('menu')?.remove();go(s)}
 function more(){document.getElementById('menu')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="overlay" id="menu" onclick="this.remove()"><div class="more" onclick="event.stopPropagation()"><button onclick="menuGo('calendar')">📅 Calendario</button><button onclick="menuGo('achievements')">🏆 Logros</button><button onclick="menuGo('exercises')">🏋 Ejercicios</button><button class="progress-menu" onclick="menuGo('progress')">📈 Mi progreso</button><button onclick="menuGo('steps')">👟 Pasos</button><button onclick="menuGo('swimming')">🏊 Natación</button><button onclick="menuGo('pilates')">🧘 Pilates</button><button class="logout-btn" onclick="document.getElementById('menu')?.remove();logout()">🚪 CERRAR SESIÓN</button><button onclick="this.closest('.overlay').remove()">✕ Cerrar</button></div></div>`)}
 function mondayDuelOverlay(c){
