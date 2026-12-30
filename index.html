@@ -499,7 +499,17 @@ function weekRangeFor(date){const start=mondayOf(date);const end=new Date(start)
 function previousWeekRange(){const d=mondayOf();d.setDate(d.getDate()-7);return weekRangeFor(d);}
 function isMonday(){return new Date().getDay()===1;}
 function weeklyCompetition(range){
- const players=gymsibsPlayers();
+ const allPlayers=gymsibsPlayers();
+ const inRange=x=>{const d=String(x.date||'').slice(0,10);return d>=range.start&&d<=range.end};
+ // Solo participan perfiles con actividad real en la semana. La ausencia de
+ // una persona no bloquea los duelos de quienes sí han entrenado.
+ const activeIds=new Set([
+  ...data.records.filter(inRange).map(x=>x.user_id),
+  ...(data.routineRecords||[]).filter(inRange).map(x=>x.user_id),
+  ...data.steps.filter(inRange).map(x=>x.user_id),
+  ...data.swimming.filter(inRange).map(x=>x.user_id)
+ ]);
+ const players=allPlayers.filter(p=>activeIds.has(p.id));
  const totals=Object.fromEntries(players.map(p=>[p.key,{...p,wins:0,steps:0,swim:0}]));
  const rows={};
  // Comparar por nombre normalizado, no solo por UUID. Las rutinas y el registro
@@ -530,9 +540,9 @@ function weeklyCompetition(range){
  const addResult=(name,icon,type,values,exerciseId=null)=>{
    const active=players.filter(p=>(Number(values[p.key])||0)>0);
    if(!active.length)return;
-   // Los ejercicios solo participan si todas las personas tienen un peso registrado.
-   // Si falta cualquier participante, el ejercicio no suma puntos ni XP.
-   if(type==='exercise' && active.length!==players.length)return;
+    // Cada prueba se compara entre quienes sí tienen un registro. Hace falta
+    // un mínimo de dos participantes para que exista un duelo real.
+    if(active.length<2)return;
    let winners=[];
    const max=Math.max(...active.map(p=>Number(values[p.key])||0));
    winners=active.filter(p=>(Number(values[p.key])||0)===max).map(p=>p.key);
@@ -555,7 +565,7 @@ function duel(){
  const scoreCards=players.map(p=>`<div class="fighter" style="background:${p.color}22;border-color:${p.color}"><small>${esc(p.name.toUpperCase())}</small><b>${c.totals[p.key].wins}</b><small>PUNTOS</small></div>`).join('');
  const rows=c.details.map(d=>{const values=players.map(p=>({k:p.key,v:Number(d.values[p.key])||0,p}));const max=Math.max(...values.map(x=>x.v));const winners=values.filter(x=>x.v===max&&x.v>0).map(x=>x.p.name);const result=winners.length===1?'🏆 GANA '+esc(winners[0].toUpperCase()):'🤝 EMPATE';return `<div class="duel-v11-card"><h3>${d.icon} ${esc(d.name.toUpperCase())}</h3>${values.map(x=>`<div class="day-item"><span style="color:${x.p.color};font-weight:1000">${esc(x.p.name)}</span><b>${x.v>0?(d.type==='exercise'?gymsibsWeight(x.v)+' kg':d.type==='swim'?x.v+' largos':Number(x.v).toLocaleString('es-ES')):'Sin registro'}</b></div>`).join('')}<div class="step-winner">${result}</div></div>`}).join('');
  const winner=ranking.length&&c.overall!=='tie'?`👑 ${ranking[0].name.toUpperCase()} GANA LA SEMANA`:'🤝 EMPATE EN CABEZA';
- return topHeader()+header('DUELO')+`<div class="duel-v11"><div class="duel-title">⚔️ ARENA GYMSIS ⚔️</div><div class="duel-sub">SEMANA CERRADA · ${range.start} → ${range.end}</div><div class="versus three-player">${scoreCards}</div><div class="lead ${c.overall==='tie'?'tie':''}">${winner}</div><div class="record">${c.details.length} PRUEBAS COMPARADAS · ${c.ties} EMPATES</div></div>${rows||'<p class="note">Todavía no hay datos comparables en la semana cerrada.</p>'}${historicalDuels()}`;
+ return topHeader()+header('DUELO')+`<div class="duel-v11"><div class="duel-title">⚔️ ARENA GYMSIS ⚔️</div><div class="duel-sub">SEMANA CERRADA · ${range.start} → ${range.end}</div><div class="versus ${players.length===2?'two-player':players.length===3?'three-player':'two-player'}">${scoreCards||'<p>Sin participantes esta semana</p>'}</div><div class="lead ${c.overall==='tie'?'tie':''}">${winner}</div><div class="record">${c.details.length} PRUEBAS COMPARADAS · ${c.ties} EMPATES</div></div>${rows||'<p class="note">Todavía no hay datos comparables en la semana cerrada.</p>'}${historicalDuels()}`;
 }
 function totals(){const c=weeklyCompetition(previousWeekRange());return Object.fromEntries(c.players.map(p=>[p.key,c.totals[p.key].wins]));}
 function stepTotals(){const r=weekRange(),out=Object.fromEntries(gymsibsPlayers().map(p=>[p.key,0]));data.steps.filter(x=>x.date>=r.start&&x.date<=r.end).forEach(x=>{const k=gymsibsPlayer(x.user_id);if(k&&k in out)out[k]+=Number(x.steps)||0});return out}
@@ -894,7 +904,7 @@ home=function(t){
   <button class="ux-home-primary" onclick="go('exercises')"><span class="ux-home-primary-icon">＋</span><span><small>¿LISTA PARA ENTRENAR?</small><strong>EMPEZAR ENTRENAMIENTO</strong></span><b>→</b></button>
   <section class="ux-home-section"><div class="ux-home-section-head"><div><span class="ux-kicker">RESUMEN SEMANAL</span><h2>Tu semana en GymSis</h2></div><span class="ux-home-date">${wr.start.slice(5)} — ${wr.end.slice(5)}</span></div>
    <div class="ux-home-stats"><div><strong>${weekMine}</strong><span>REGISTROS</span></div><div><strong>${myRoutines}</strong><span>RUTINAS</span></div><div><strong>${unlocked}</strong><span>LOGROS</span></div></div>
-   <button class="ux-home-duel" onclick="go('duel')"><div class="ux-home-duel-head"><span>⚡ DUELO · ${duelRange.start.slice(5)} — ${duelRange.end.slice(5)}</span><b>VER DETALLE →</b></div><div class="ux-home-score">${scores}</div><small>Resultados de la última semana cerrada. Solo cuentan ejercicios con registros de las tres personas.</small></button>
+   <button class="ux-home-duel" onclick="go('duel')"><div class="ux-home-duel-head"><span>⚡ DUELO · ${duelRange.start.slice(5)} — ${duelRange.end.slice(5)}</span><b>VER DETALLE →</b></div><div class="ux-home-score">${scores}</div><small>Resultados de la última semana cerrada. Cada prueba compara a quienes hayan registrado actividad; hacen falta al menos dos participantes.</small></button>
   </section>
   <section class="ux-home-section"><div class="ux-home-section-head"><div><span class="ux-kicker">ACCESOS RÁPIDOS</span><h2>¿Qué quieres hacer?</h2></div></div>
    <div class="ux-home-actions">
