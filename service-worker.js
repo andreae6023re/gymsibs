@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.15-three-player-audit';
+const CACHE='gymsis-v24.16-verified-sergio-login';
 const ASSETS=[
   './',
   './index.html',
