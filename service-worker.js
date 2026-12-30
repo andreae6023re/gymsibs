@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.17-login-hearts';
+const CACHE='gymsis-v24.18-active-duels';
 const ASSETS=[
   './',
   './index.html',
