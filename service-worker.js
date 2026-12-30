@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.16-verified-sergio-login';
+const CACHE='gymsis-v24.17-login-hearts';
 const ASSETS=[
   './',
   './index.html',
