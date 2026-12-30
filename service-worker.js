@@ -1,13 +1,13 @@
-const CACHE='gymsis-v24.20-icons-and-splash';
+const CACHE='gymsis-v24.21-icons-and-splash';
 const ASSETS=[
-  './?v=24.20',
-  './index.html?v=24.20',
-  './manifest.webmanifest?v=24.20',
-  './favicon-32.png?v=24.20',
-  './icon-192.png?v=24.20',
-  './icon-512.png?v=24.20',
-  './apple-touch-icon.png?v=24.20',
-  './gymsibs-splash.jfif?v=24.20'
+  './?v=24.21',
+  './index.html?v=24.21',
+  './manifest.webmanifest?v=24.21',
+  './favicon-32.png?v=24.21',
+  './icon-192.png?v=24.21',
+  './icon-512.png?v=24.21',
+  './apple-touch-icon.png?v=24.21',
+  './gymsibs-splash.jfif?v=24.21'
 ];
 
 self.addEventListener('install', event => {
