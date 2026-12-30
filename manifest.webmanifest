@@ -1,7 +1,7 @@
 {
   "name": "GymSis",
   "short_name": "GymSis",
-  "description": "GymSis · Ara y Andrea",
+  "description": "GymSis · Ara, Sergio y Andrea",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
