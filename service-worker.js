@@ -6,7 +6,8 @@ const ASSETS=[
   './favicon-32.png?v=24.20',
   './icon-192.png?v=24.20',
   './icon-512.png?v=24.20',
-  './apple-touch-icon.png?v=24.20'
+  './apple-touch-icon.png?v=24.20',
+  './gymsibs-splash.jfif?v=24.20'
 ];
 
 self.addEventListener('install', event => {
