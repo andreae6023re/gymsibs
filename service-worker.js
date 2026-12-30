@@ -1,12 +1,12 @@
-const CACHE='gymsis-v24.19-new-header-logo';
+const CACHE='gymsis-v24.20-icons-and-splash';
 const ASSETS=[
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './favicon-32.png',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
+  './?v=24.20',
+  './index.html?v=24.20',
+  './manifest.webmanifest?v=24.20',
+  './favicon-32.png?v=24.20',
+  './icon-192.png?v=24.20',
+  './icon-512.png?v=24.20',
+  './apple-touch-icon.png?v=24.20'
 ];
 
 self.addEventListener('install', event => {
