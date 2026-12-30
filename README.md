@@ -1,5 +1,14 @@
 # GymSis · actualización XP y marca de app
 
+## GymSis v24.15 · tres perfiles
+
+- El acceso contempla Ara, Sergio y Andrea.
+- El duelo semanal y el reparto de XP admiten tres participantes, incluidos empates múltiples.
+- Step Battle calcula resultados para todos los perfiles disponibles.
+- La ampliación no requiere migraciones ni modifica los registros históricos.
+- La caché de la PWA se actualiza con la versión `gymsis-v24.15-three-player-audit`.
+- La comprobación estática de sintaxis de los scripts de `index.html` y `wrapped.html` pasa; todavía hay que validar el inicio de sesión real de Sergio con el correo asociado a su cuenta Supabase y probar los flujos en navegador.
+
 ## Cambios incluidos
 - Nombre de la aplicación actualizado a GymSis (título, manifest y caché PWA).
 - Duelo semanal: 20 XP por cada ejercicio ganado; 10 XP para cada participante en empate. No premia pasos ni natación como si fueran ejercicios.
