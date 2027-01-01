@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.22-new-splash-image';
+const CACHE='gymsis-v24.23-sergio-login';
 const ASSETS=[
   './?v=24.22',
   './index.html?v=24.22',
