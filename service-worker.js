@@ -1,4 +1,4 @@
-const CACHE='gymsis-v24.23-sergio-login';
+const CACHE='gymsis-v24.24-sergio-email-fix';
 const ASSETS=[
   './?v=24.22',
   './index.html?v=24.22',
