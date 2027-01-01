@@ -419,7 +419,7 @@ function selectLogin(who){selectedLogin=who;authScreen();setTimeout(()=>document
 async function login(){
  const emails={ara:'ara.estebaranz@gmail.com',sergio:'andreae602@gmail.com',andrea:'andrea.cosascasa@gmail.com'};const email=emails[selectedLogin];const password=document.getElementById('loginPassword')?.value||'';if(!email){authScreen('Falta configurar el correo de acceso de Sergio.');return}
  if(!password){authScreen('Introduce tu contraseña.');return}const btn=document.querySelector('.auth-submit');if(btn){btn.disabled=true;btn.textContent='ENTRANDO...'}
- const {data:authData,error}=await sb.auth.signInWithPassword({email,password});if(error){authScreen('No se ha podido entrar. Comprueba la contraseña.');return}await handleSession(authData.session)
+ const {data:authData,error}=await sb.auth.signInWithPassword({email,password});if(error){console.error('GymSis login error:',error);authScreen('Error de acceso: '+(error.message||error.code||'respuesta de Supabase'));return}await handleSession(authData.session)
 }
 async function logout(){await sb.auth.signOut();session=null;currentUser=null;currentProfile=null;data={profiles:[],exercises:[],records:[],steps:[],swimming:[],pilates:[]};selectedLogin='ara';authScreen()}
 async function handleSession(s){session=s;currentUser=s?.user||null;if(!currentUser){loading=false;authScreen();return}loading=true;render();try{await loadData();await v21Load();}catch(err){console.error(err);loading=false;authScreen(`No se han podido cargar los datos. ${err?.message||'Recarga la app.'}`);return}loading=false;render();maybeShowWrappedPopup();maybeShowMondayDuel()}
